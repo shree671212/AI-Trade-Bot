@@ -1,0 +1,58 @@
+# ==============================================================================
+# Render Blueprint for MarketPilot AI (Streamlit Web Service)
+# Docs: https://render.com/docs/blueprint-spec
+#
+# IMPORTANT COMPLIANCE NOTE:
+# Do NOT expose live Zerodha Kite Connect market data on a public web URL.
+# Keep ZERODHA_PERSONAL_ANALYSIS_ONLY=false and MARKETPILOT_ANALYSIS_DATA_MODE=DEMO
+# (or HISTORICAL_CSV) unless hosted strictly privately for personal use in line
+# with Zerodha Kite Connect API Terms.
+# ==============================================================================
+
+services:
+  - type: web
+    name: marketpilot-ai
+    runtime: python
+    plan: free # Change to 'starter' or higher if attaching a persistent disk for SQLite
+    region: singapore
+    autoDeploy: true
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: >-
+      streamlit run marketpilot/dashboard/app.py
+      --server.port $PORT
+      --server.address 0.0.0.0
+      --server.headless true
+      --browser.gatherUsageStats false
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: MARKETPILOT_TRADING_MODE
+        value: PAPER
+      - key: MARKETPILOT_PAPER_DATA_MODE
+        value: DEMO
+      - key: MARKETPILOT_ANALYSIS_DATA_MODE
+        value: DEMO
+      - key: ZERODHA_PERSONAL_ANALYSIS_ONLY
+        value: "false"
+      - key: MARKETPILOT_DB_PATH
+        value: data/marketpilot.db # Switch to /var/data/marketpilot.db when persistent disk is enabled
+      - key: MARKETPILOT_LOG_LEVEL
+        value: INFO
+      - key: TELEGRAM_ENABLED
+        value: "false"
+      # Set secret values in Render Dashboard -> Environment (never commit secrets)
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: COINDCX_API_KEY
+        sync: false
+      - key: COINDCX_API_SECRET
+        sync: false
+
+    # Optional: Uncomment ONLY on paid Render plans ('starter' or above) to persist SQLite across restarts
+    # disk:
+    #   name: marketpilot-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

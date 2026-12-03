@@ -78,6 +78,27 @@ cd "d:\AI Bot"
 
 ---
 
+## Deploy on Render
+
+This repository includes [render.yaml](render.yaml), [.streamlit/config.toml](.streamlit/config.toml), and [.python-version](.python-version) for deploying the Streamlit dashboard on Render.
+
+### Option A: Blueprint Deploy (Recommended)
+1. Push this project to a GitHub or GitLab repository (ensure `.env` is **not** committed; `.gitignore` excludes it).
+2. In the Render Dashboard, click **New -> Blueprint** and select your repository.
+3. Render automatically reads `render.yaml`, installs `requirements.txt` on Python `3.12.8`, probes `/_stcore/health`, and launches Streamlit bound to `0.0.0.0:$PORT`.
+
+### Option B: Manual Web Service Settings
+- **Runtime:** `Python 3` (`PYTHON_VERSION=3.12.8`)
+- **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
+- **Start Command:** `streamlit run marketpilot/dashboard/app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false`
+- **Health Check Path:** `/_stcore/health`
+
+### Important Render Notes
+- **Compliance on Public URLs:** Do **not** enable `ZERODHA_PERSONAL_ANALYSIS_ONLY=true` or put `KITE_*` credentials on a public Render URL—Zerodha Kite Connect terms forbid redistributing live exchange data to public/multi-user websites. Keep Render in `DEMO` or `HISTORICAL_CSV` mode unless hosted strictly privately for personal use.
+- **SQLite Persistence:** Render's **Free** tier uses an ephemeral filesystem (simulated trades in `data/marketpilot.db` reset on redeploy/sleep). On **Starter+** paid plans, uncomment the `disk` block in `render.yaml` (`mountPath: /var/data`) and set `MARKETPILOT_DB_PATH=/var/data/marketpilot.db`.
+
+---
+
 ## API & Telegram Setup Instructions
 
 1. **Telegram:** Create a bot via `@BotFather`, copy `.env.example` to `.env`, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `TELEGRAM_ENABLED=true`, then run `.\scripts\test_telegram.ps1`.

@@ -53,7 +53,11 @@ SECTIONS = [
 
 @st.cache_resource
 def get_app() -> MarketPilotApp:
-    return MarketPilotApp()
+    app = MarketPilotApp()
+    samples_dir = app.config.historical_csv_dir
+    if not samples_dir.exists() or not any(samples_dir.glob("*.csv")):
+        export_demo_samples(samples_dir)
+    return app
 
 
 def _status_badge(status: DataStatus, source: str) -> None:
