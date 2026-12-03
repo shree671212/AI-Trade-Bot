@@ -1,0 +1,21 @@
+# Core runtime
+numpy>=2.0.0
+pandas>=2.2.0
+scipy>=1.13.0
+requests>=2.32.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+pytz>=2024.1
+
+# AI / Machine Learning (optional at runtime; strategy works without ML)
+scikit-learn>=1.5.0
+
+# Dashboard & visualization
+streamlit>=1.50.0
+plotly>=5.24.0
+
+# Optional live broker SDK (uncomment or install separately if connecting Kite Connect)
+# kiteconnect>=5.0.1
+
+# Testing
+pytest>=8.3.0

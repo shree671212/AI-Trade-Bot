@@ -1,0 +1,35 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local Runtime Data, Logs, and Databases
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/imports/*.csv
+logs/
+*.log
+*.pid
+
+# Saved ML models / artifacts
+models/*.joblib
+models/*.pkl
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

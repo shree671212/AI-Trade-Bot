@@ -1,0 +1,180 @@
+# ==============================================================================
+# MarketPilot AI - Configuration
+# ==============================================================================
+
+app:
+  name: "MarketPilot AI"
+  version: "2.0.0"
+  trading_mode: "PAPER"                # Strictly locked to PAPER. Live execution disabled.
+  data_mode: "DEMO"                    # Default backward-compatible mode
+  paper_data_mode: "DEMO"              # DEMO | HISTORICAL_CSV | USER_CSV (Restricted live feeds BLOCKED)
+  analysis_data_mode: "DEMO"           # DEMO | HISTORICAL_CSV | USER_CSV | LIVE_ANALYSIS
+  timezone: "Asia/Kolkata"
+  db_path: "data/marketpilot.db"
+  user_csv_dir: "data/imports"
+  historical_csv_dir: "data/samples"
+  log_dir: "logs"
+  log_level: "INFO"
+
+account:
+  initial_capital_inr: 25000.0   # Configurable within ₹10,000 - ₹50,000 (or higher)
+  currency: "INR"
+
+risk:
+  max_risk_per_trade_pct: 0.005  # 0.5% of account equity per trade
+  daily_max_loss_pct: 0.02       # 2.0% daily drawdown kill switch
+  max_open_positions: 2
+  min_risk_reward_ratio: 2.0     # Minimum 1:2 R:R
+  require_stop_loss: true
+  allow_averaging_down: false
+  allow_martingale: false
+  revenge_cooldown_minutes: 30   # Cooldown after SL hit on an instrument
+  consecutive_loss_cooldown_threshold: 2
+  stale_data_max_age_seconds:
+    NIFTY50: 300
+    SENSEX: 300
+    CRUDEOIL: 300
+    BTCINR: 180
+
+strategy:
+  timeframes: ["5m", "15m", "1h"]
+  primary_timeframe: "15m"
+  min_signal_confidence: 60.0    # Heuristic indicator alignment threshold (0-100)
+  min_confirming_factors: 3
+  duplicate_signal_cooldown_minutes: 30
+  indicators:
+    ema_fast: 9
+    ema_mid: 21
+    ema_slow: 50
+    rsi_period: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    atr_period: 14
+    bb_period: 20
+    bb_std: 2.0
+    adx_period: 14
+    volume_sma_period: 20
+    sr_lookback_bars: 50
+
+instruments:
+  NIFTY50:
+    display_name: "NIFTY 50"
+    exchange: "NSE"
+    derivatives_exchange: "NFO"
+    instrument_type: "INDEX_OPTIONS"
+    quote_currency: "INR"
+    lot_size: 65                 # Configurable NSE lot size (65 units effective Jan 2026+)
+    min_qty: 65
+    qty_step: 65
+    tick_size: 0.05
+    supported_directions: ["CALL", "PUT"]
+    supported_order_types: ["LIMIT", "MARKET", "SL", "SL-M"]
+    trading_hours_ist:
+      days: [0, 1, 2, 3, 4]        # Mon-Fri
+      open: "09:15"
+      close: "15:30"
+    kite_spot_symbol: "NSE:NIFTY 50"
+    kite_instrument_token: 256265
+    costs:
+      brokerage_per_order_inr: 20.0
+      stt_sell_pct: 0.001        # Options sell STT estimate (configurable)
+      exchange_txn_pct: 0.00053
+      sebi_turnover_pct: 0.000001
+      gst_pct: 0.18
+      stamp_duty_buy_pct: 0.00003
+      slippage_bps: 10.0
+
+  SENSEX:
+    display_name: "SENSEX"
+    exchange: "BSE"
+    derivatives_exchange: "BFO"
+    instrument_type: "INDEX_OPTIONS"
+    quote_currency: "INR"
+    lot_size: 20                 # Configurable BSE lot size (20 for 2026 series; 25 from Jan 2027 series)
+    min_qty: 20
+    qty_step: 20
+    tick_size: 0.05
+    supported_directions: ["CALL", "PUT"]
+    supported_order_types: ["LIMIT", "MARKET", "SL", "SL-M"]
+    trading_hours_ist:
+      days: [0, 1, 2, 3, 4]
+      open: "09:15"
+      close: "15:30"
+    kite_spot_symbol: "BSE:SENSEX"
+    kite_instrument_token: null
+    costs:
+      brokerage_per_order_inr: 20.0
+      stt_sell_pct: 0.001
+      exchange_txn_pct: 0.0005
+      sebi_turnover_pct: 0.000001
+      gst_pct: 0.18
+      stamp_duty_buy_pct: 0.00003
+      slippage_bps: 12.0
+
+  CRUDEOIL:
+    display_name: "MCX Crude Oil"
+    exchange: "MCX"
+    derivatives_exchange: "MCX"
+    instrument_type: "COMMODITY_FUTURES"
+    quote_currency: "INR"
+    lot_size: 10                 # Configurable (Crude Oil Mini = 10 bbl, Standard = 100 bbl)
+    min_qty: 10
+    qty_step: 10
+    tick_size: 1.0
+    supported_directions: ["LONG", "SHORT"]
+    supported_order_types: ["LIMIT", "MARKET", "SL", "SL-M"]
+    trading_hours_ist:
+      days: [0, 1, 2, 3, 4]
+      open: "09:00"
+      close: "23:30"             # Seasonal MCX close (23:30 or 23:55 IST)
+    kite_spot_symbol: "MCX:CRUDEOILM"
+    kite_instrument_token: null
+    mcx_contract_symbol: "CRUDEOILM"
+    costs:
+      brokerage_per_order_inr: 20.0
+      ctt_sell_pct: 0.0001
+      exchange_txn_pct: 0.000026
+      sebi_turnover_pct: 0.000001
+      gst_pct: 0.18
+      stamp_duty_buy_pct: 0.00002
+      slippage_bps: 8.0
+
+  BTCINR:
+    display_name: "Bitcoin (BTC/INR)"
+    exchange: "COINDCX"
+    derivatives_exchange: "COINDCX"
+    instrument_type: "CRYPTO_SPOT"
+    quote_currency: "INR"
+    lot_size: 0.0001             # Fractional crypto spot sizing
+    min_qty: 0.0001
+    qty_step: 0.0001
+    tick_size: 1.0
+    supported_directions: ["LONG", "SHORT"]   # SHORT flagged as research/simulated margin only
+    supported_order_types: ["LIMIT", "MARKET", "STOP_LIMIT"]
+    trading_hours_ist:
+      days: [0, 1, 2, 3, 4, 5, 6] # 24x7
+      open: "00:00"
+      close: "23:59"
+    coindcx_market: "BTCINR"
+    coindcx_pair: "I-BTC_INR"
+    costs:
+      maker_taker_fee_pct: 0.001 # 0.1% spot fee estimate
+      gst_on_fee_pct: 0.18
+      tds_sell_pct: 0.01         # 1% VDA TDS tracking note (India)
+      slippage_bps: 15.0
+
+ml:
+  enabled: true
+  min_training_bars: 180
+  train_ratio: 0.6
+  val_ratio: 0.2
+  test_ratio: 0.2
+  purge_bars: 4
+  walk_forward_splits: 3
+  horizon_bars: 4
+
+telegram:
+  enabled: false
+  timeout_seconds: 10
+  max_retries: 2
