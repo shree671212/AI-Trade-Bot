@@ -164,7 +164,8 @@ class MarketDataService:
 
         try:
             for tf in tfs:
-                raw_df = adapter.fetch_ohlcv(instrument=instrument, timeframe=tf, limit=limit)
+                tf_limit = min(limit, 120) if tf == "1h" else limit
+                raw_df = adapter.fetch_ohlcv(instrument=instrument, timeframe=tf, limit=tf_limit)
                 frames[tf] = normalize_ohlcv_dataframe(raw_df)
         except PermissionError as exc:
             logger.warning("Access restricted for %s (%s): %s", instrument, mode, exc)

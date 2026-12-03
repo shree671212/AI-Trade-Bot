@@ -247,7 +247,9 @@ class MarketMLSuite:
             ),
         }
 
-    def assess_current_state(self, df: pd.DataFrame) -> MLAssessment:
+    def assess_current_state(
+        self, df: pd.DataFrame, include_walk_forward: bool = False
+    ) -> MLAssessment:
         """Compute regime, trend score, vol forecast, signal quality, and similar patterns."""
         feat_df = build_causal_dataset(
             df, horizon_bars=self.ml_config.horizon_bars, strategy_cfg=self.strategy_config
@@ -280,7 +282,7 @@ class MarketMLSuite:
                 model_backend="HEURISTIC_FALLBACK",
             )
 
-        wf_stats = self.evaluate_walk_forward(df)
+        wf_stats = self.evaluate_walk_forward(df) if include_walk_forward else {}
         cur_X = latest_row[FEATURE_COLUMNS].to_numpy(dtype=float).reshape(1, -1)
 
         if not SKLEARN_AVAILABLE:
@@ -308,7 +310,7 @@ class MarketMLSuite:
 
         trend_score = 50.0
         if len(np.unique(y_trend)) >= 2:
-            trend_clf = LogisticRegression(C=0.5, max_iter=500, random_state=42)
+            trend_clf = LogisticRegression(C=0.5, max_iter=200, random_state=42)
             trend_clf.fit(X_scaled, y_trend)
             trend_score = float(trend_clf.predict_proba(cur_scaled)[0, 1]) * 100.0
 
@@ -318,9 +320,7 @@ class MarketMLSuite:
 
         quality_score = 50.0
         if len(np.unique(y_quality)) >= 2:
-            qual_clf = RandomForestClassifier(
-                n_estimators=50, max_depth=4, min_samples_leaf=8, random_state=42
-            )
+            qual_clf = LogisticRegression(C=0.5, max_iter=200, random_state=42)
             qual_clf.fit(X_scaled, y_quality)
             quality_score = float(qual_clf.predict_proba(cur_scaled)[0, 1]) * 100.0
 

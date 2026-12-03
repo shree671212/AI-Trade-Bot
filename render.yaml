@@ -27,6 +27,14 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
       - key: MARKETPILOT_TRADING_MODE
         value: PAPER
       - key: MARKETPILOT_PAPER_DATA_MODE

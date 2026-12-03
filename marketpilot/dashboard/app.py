@@ -60,6 +60,20 @@ def get_app() -> MarketPilotApp:
     return app
 
 
+@st.cache_data(ttl=120, show_spinner="Loading market analysis...")
+def _cached_analysis_cycle(analysis_mode: str) -> dict:
+    return get_app().run_personal_analysis_cycle(
+        analysis_mode=analysis_mode, notify=False
+    )
+
+
+@st.cache_data(ttl=120, show_spinner="Loading paper trading dataset...")
+def _cached_paper_preview(paper_mode: str) -> dict:
+    return get_app().run_paper_trading_cycle(
+        paper_mode=paper_mode, execute_paper=False, notify=False
+    )
+
+
 def _status_badge(status: DataStatus, source: str) -> None:
     if status == DataStatus.LIVE_DATA:
         st.success(f"Source Status: **LIVE DATA** (`{source}`) — Analysis Only (Disconnected from PaperBroker)")
@@ -299,10 +313,12 @@ def main() -> None:
         tf_choice = st.selectbox("Chart Timeframe", options=app.config.strategy.timeframes, index=1)
 
         if st.button("Refresh Analysis (Path A)", width="stretch"):
+            _cached_analysis_cycle.clear()
             st.session_state["analysis_out"] = app.run_personal_analysis_cycle(
                 analysis_mode=analysis_mode, notify=False
             )
         if st.button("Run Paper Cycle (Path B)", type="primary", width="stretch"):
+            _cached_paper_preview.clear()
             st.session_state["paper_out"] = app.run_paper_trading_cycle(
                 paper_mode=paper_mode, execute_paper=True, notify=False
             )
@@ -319,18 +335,21 @@ def main() -> None:
                 app.paper_broker.activate_emergency_stop("Dashboard button")
                 st.rerun()
 
-    # Ensure initial cached runs
-    if "analysis_out" not in st.session_state or st.session_state["analysis_out"]["analysis_mode"] != analysis_mode:
-        st.session_state["analysis_out"] = app.run_personal_analysis_cycle(
-            analysis_mode=analysis_mode, notify=False
-        )
-    if "paper_out" not in st.session_state or st.session_state["paper_out"]["paper_mode"] != paper_mode:
-        st.session_state["paper_out"] = app.run_paper_trading_cycle(
-            paper_mode=paper_mode, execute_paper=False, notify=False
-        )
-
+    # Cached fast analysis on first load; lazy-load Paper Path B only when needed
+    if (
+        "analysis_out" not in st.session_state
+        or st.session_state["analysis_out"]["analysis_mode"] != analysis_mode
+    ):
+        st.session_state["analysis_out"] = _cached_analysis_cycle(analysis_mode)
     analysis_out = st.session_state["analysis_out"]
-    paper_out = st.session_state["paper_out"]
+
+    needs_paper_out = active_section in {"8. Historical Backtesting", "9. Paper Trading"}
+    if needs_paper_out and (
+        "paper_out" not in st.session_state
+        or st.session_state["paper_out"]["paper_mode"] != paper_mode
+    ):
+        st.session_state["paper_out"] = _cached_paper_preview(paper_mode)
+    paper_out = st.session_state.get("paper_out")
     portfolio = app.db.get_portfolio_state()
     trades = app.db.get_trades()
     daily_pnl = app.db.get_daily_realized_pnl()
@@ -460,8 +479,8 @@ def main() -> None:
         _status_badge(bundle.display_status, bundle.data_source)
         df_ml = bundle.frames.get(app.config.strategy.primary_timeframe)
         if bundle.validation.is_valid and df_ml is not None and not df_ml.empty:
-            assessment = app.ml_suite.assess_current_state(df_ml)
-            wf = app.ml_suite.evaluate_walk_forward(df_ml)
+            assessment = app.ml_suite.assess_current_state(df_ml, include_walk_forward=True)
+            wf = assessment.diagnostics or app.ml_suite.evaluate_walk_forward(df_ml)
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Regime", assessment.regime_label)
             c2.metric("Trend Up Score", f"{assessment.trend_up_score:.1f}%" if assessment.trend_up_score is not None else "N/A")
